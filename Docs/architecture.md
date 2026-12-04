@@ -918,8 +918,8 @@ The project has four members.
 
 | Team Member | Primary Responsibility | Total Available Hours |
 |---|---|---:|
-| Deepak | Workflow Orchestrator, AI Planning and Recovery | 40 |
-| Ravi | Database, Execution Agent, Business Tools and Logs | 40 |
+| Deepak | Database (PostgreSQL), AI Planning and Workflow Orchestrator | 40 |
+| Ravi | FastAPI Backend, Execution Agent and Business Tools | 40 |
 | Garima | Approval Agent (Human-in-the-Loop), DAG Engine, State and Retry | 40 |
 | Himanshu | Testing and End-to-End Validation | 10 |
 | **Total** | | **130** |

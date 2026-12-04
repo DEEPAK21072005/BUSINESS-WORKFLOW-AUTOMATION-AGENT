@@ -1,7 +1,8 @@
 # Story Points & 40-User-Story Sprint Plan — Autonomous Business Workflow Automation Assistant
 
 > **40 standalone User Stories (`US-01` to `US-40`)** distributed across **4 Team Members** based on daily capacity (**Deepak 8h, Ravi 8h, Garima 8h, Himanshu 2h = 26h/day, 130h total**).  
-> Grounded in `problem_statement.txt`, `architecture.md`, `agent_workflow_erd_v7.png`, `Dark Tech Workflow Flowchart.png`, and `Team_40_User_Stories_Planner.xlsx`.
+> Ravi leads **FastAPI Backend & Business Tools**; Deepak leads **PostgreSQL Database, AI Planning & Orchestration**.  
+> Grounded in `problem_statement.txt`, `Docs/architecture.md`, `Docs/DataBase Schema.png`, `Docs/WorkFlow Architecture Flow.png`, and `TEAM-A-STORIES-ASSIGNED-PLAN.xlsx`.
 
 ---
 
@@ -14,7 +15,7 @@
 | **3 SP** | High | ~3–4 hrs (core engine, tools, approvals, E2E) | **High** / **Medium** / **Low** |
 | **5 SP** | Very High | ~4–5 hrs (ERD schema, LangGraph planner, DAG sort, Retry engine) | **High** |
 
-**Sprint Totals:** **5 Working Days** | **4 Members** | **40 User Stories** | **113 Story Points** | **130 Hours**
+**Sprint Totals:** **5 Working Days** | **4 Members** | **40 User Stories** | **114 Story Points** | **130 Hours**
 
 ---
 
@@ -22,11 +23,11 @@
 
 | Member | Primary Area | Daily Capacity | Total Stories | Story Points | Total Hours |
 |---|---|---:|---:|---:|---:|
-| **Deepak** | Workflow Orchestrator, AI Planning & Recovery | 8h / day | **12** | **36 SP** | **40h** |
-| **Ravi** | Database, Execution Agent, Business Tools & Logs | 8h / day | **12** | **34 SP** | **40h** |
+| **Deepak** | Database (PostgreSQL), AI Planning & Orchestrator | 8h / day | **11** | **37 SP** | **40h** |
+| **Ravi** | FastAPI Backend, Execution Agent & Business Tools | 8h / day | **13** | **34 SP** | **40h** |
 | **Garima** | Approval Agent (HITL), DAG Engine, State & Retry | 8h / day | **11** | **33 SP** | **40h** |
 | **Himanshu** | Testing & End-to-End Validation | 2h / day | **5** | **10 SP** | **10h** |
-| **Team Total** | | **26h / day** | **40** | **113 SP** | **130h** |
+| **Team Total** | | **26h / day** | **40** | **114 SP** | **130h** |
 
 ---
 
@@ -36,26 +37,26 @@
 
 | Story ID | Owner | Helper | Module | User Story Title | Folder / Schema | Priority | SP | Hrs |
 |---|---|---|---|---|---|---|---:|---:|
-| **US-01** | Deepak | Ravi | API & Config | FastAPI Project & Config Setup | `app/main.py`, `app/core/` | High | 3 | 4h |
-| **US-02** | Deepak | Himanshu | API & Request | NL Request & Workflow JSON Contracts | `app/schemas/workflow_schema.py` | High | 3 | 4h |
-| **US-03** | Ravi | Garima | Database & Logs | PostgreSQL 7-Table ERD Schema | `app/database/schema.sql` | High | 5 | 5h |
-| **US-04** | Ravi | Deepak | Database & Config | Raw SQL Connection Pool & Seed Data | `app/database/connection.py` | High | 3 | 3h |
+| **US-01** | Ravi | Deepak | FastAPI & Config | FastAPI Project & Config Setup | `app/main.py`, `app/core/` | High | 3 | 4h |
+| **US-02** | Ravi | Himanshu | FastAPI & Request | NL Request & Workflow JSON Contracts | `app/schemas/workflow_schema.py` | High | 3 | 4h |
+| **US-03** | Deepak | Garima | Database & Logs | PostgreSQL 7-Table ERD Schema | `app/database/schema.sql` | High | 5 | 5h |
+| **US-04** | Deepak | Ravi | Database & Config | Raw SQL Connection Pool & Seed Data | `app/database/connection.py` | High | 3 | 3h |
 | **US-05** | Garima | Deepak | DAG Engine | DAG Data Model & Dependency Graph | `app/engine/task_scheduler.py` | High | 3 | 4h |
 | **US-06** | Garima | Ravi | Execution Engine | Workflow & Step State Machine | `app/models/` | High | 3 | 3h |
 | **US-07** | Garima | Deepak | Approvals (HITL) | Manager Approval & Expiry Policy | `app/approvals/approval_manager.py` | Medium | 2 | 1h |
-| **US-08** | Himanshu | Deepak | Testing & QA | Input Validation & Schema Unit Tests | `tests/test_workflow.py` | Medium | 2 | 2h |
+| **US-08** | Himanshu | Ravi | Testing & QA | Input Validation & Schema Unit Tests | `tests/test_workflow.py` | Medium | 2 | 2h |
 
-### Day 2 — AI Planning, Repositories, Tools & DAG Logic (8 Stories | 26 SP | 26 Hours)
+### Day 2 — AI Planning, Repositories, Tools & DAG Logic (8 Stories | 25 SP | 26 Hours)
 
 | Story ID | Owner | Helper | Module | User Story Title | Folder / Schema | Priority | SP | Hrs |
 |---|---|---|---|---|---|---|---:|---:|
-| **US-09** | Deepak | Garima | API & Request | NL Entity Extraction & Clarification Pause | `app/agents/request_analyzer.py` | High | 3 | 4h |
+| **US-09** | Ravi | Garima | FastAPI & Request | NL Entity Extraction & Clarification Pause | `app/agents/request_analyzer.py` | High | 3 | 3h |
 | **US-10** | Deepak | Ravi | AI Planning | LangGraph Planner & HR/IT Prompts | `app/agents/planning_agent.py`, `prompts/` | High | 5 | 4h |
-| **US-11** | Ravi | Garima | Database & State | Workflow & Step Raw SQL Repositories | `app/database/repositories/` | High | 3 | 3h |
+| **US-11** | Deepak | Garima | Database & State | Workflow & Step Raw SQL Repositories | `app/database/repositories/` | High | 3 | 4h |
 | **US-12** | Ravi | Himanshu | Business Tools | Tool Registry & Simulated HR Tools | `app/tools/tool_registry.py`, `hr_tools.py` | High | 3 | 3h |
 | **US-13** | Ravi | Deepak | AI Planning | LLM Workflow JSON & Tool Validator | `app/agents/workflow_generator.py` | High | 2 | 2h |
 | **US-14** | Garima | Deepak | DAG Engine | Topological Sort, Cycle Check & Ready Resolver | `app/engine/task_scheduler.py` | High | 5 | 5h |
-| **US-15** | Garima | Ravi | Approvals (HITL) | Approval Request Raw SQL Repository | `app/database/repositories/approval_repository.py` | Medium | 2 | 3h |
+| **US-15** | Garima | Deepak | Approvals (HITL) | Approval Request Raw SQL Repository | `app/database/repositories/approval_repository.py` | Medium | 2 | 3h |
 | **US-16** | Himanshu | Garima | Testing & QA | DAG Sorting & SQL Repository Unit Tests | `tests/test_dag.py` | Medium | 2 | 2h |
 
 ### Day 3 — Orchestration, Execution, Tools & Approvals (8 Stories | 23 SP | 26 Hours)
@@ -63,24 +64,24 @@
 | Story ID | Owner | Helper | Module | User Story Title | Folder / Schema | Priority | SP | Hrs |
 |---|---|---|---|---|---|---|---:|---:|
 | **US-17** | Deepak | Garima | Execution Engine | Orchestrator Agent & Queue Controller | `app/engine/orchestrator.py`, `app/services/` | High | 3 | 3h |
-| **US-18** | Deepak | Ravi | Execution Engine | Parallel/Sequential Dispatcher & Status Sync | `app/engine/task_executor.py`, `state_manager.py` | High | 3 | 3h |
-| **US-19** | Deepak | Garima | API & Request | Workflow Lifecycle & Clarification APIs | `app/api/routes/workflow_routes.py` | Medium | 2 | 2h |
+| **US-18** | Deepak | Ravi | Execution Engine | Parallel/Sequential Dispatcher & Status Sync | `app/engine/task_executor.py`, `state_manager.py` | High | 3 | 2h |
+| **US-19** | Ravi | Garima | FastAPI & Request | FastAPI Workflow Lifecycle & Clarification Routes | `app/api/routes/workflow_routes.py` | High | 3 | 4h |
 | **US-20** | Ravi | Deepak | Business Tools | Simulated Email, IT Tools & Fault Switch | `app/tools/email_tools.py`, `it_tools.py` | High | 3 | 4h |
-| **US-21** | Ravi | Garima | Execution Engine | Execution Agent Worker & Business Record | `app/engine/task_executor.py`, `business_record` | High | 3 | 4h |
+| **US-21** | Deepak | Ravi | Database & Execution | Execution Worker & Business Record DB Writer | `app/engine/task_executor.py`, `business_record` | High | 3 | 3h |
 | **US-22** | Garima | Deepak | Approvals (HITL) | Approval Agent & Manager Notification | `app/approvals/approval_manager.py` | High | 3 | 4h |
-| **US-23** | Garima | Ravi | Approvals (HITL) | Approve, Reject & Pending Approvals API | `app/api/routes/approval_routes.py` | High | 3 | 4h |
+| **US-23** | Garima | Ravi | Approvals & FastAPI | Approve, Reject & Pending Approvals API | `app/api/routes/approval_routes.py` | High | 3 | 4h |
 | **US-24** | Himanshu | Ravi | Testing & QA | Business Tools & Worker Integration Tests | `tests/test_tools.py`, `test_execution.py` | Medium | 2 | 2h |
 
-### Day 4 — Logs, Retry, Recovery, Idempotency & Integration (8 Stories | 21 SP | 26 Hours)
+### Day 4 — Logs, Retry, Recovery, Idempotency & Integration (8 Stories | 23 SP | 26 Hours)
 
 | Story ID | Owner | Helper | Module | User Story Title | Folder / Schema | Priority | SP | Hrs |
 |---|---|---|---|---|---|---|---:|---:|
-| **US-25** | Deepak | Garima | Approvals (HITL) | Full Approval Pause, Resume & Reject Flow | `app/approvals/approval_service.py` | High | 3 | 3h |
-| **US-26** | Deepak | Ravi | Logs & Monitoring | Workflow Status, Execution Logs & Audit API | `app/api/routes/execution_routes.py` | High | 3 | 3h |
-| **US-27** | Deepak | Garima | Reliability & State | Crash Recovery & Resume From Failed Step | `app/engine/recovery_manager.py` | High | 2 | 2h |
-| **US-28** | Ravi | Deepak | Logs & Audit | Step Attempt & JSONB Execution Audit Logs | `app/database/repositories/execution_repository.py` | High | 3 | 4h |
-| **US-29** | Ravi | Garima | Reliability & State | Idempotency Key & Duplicate Execution Guard | `app/engine/task_executor.py` | High | 3 | 4h |
-| **US-30** | Garima | Ravi | Reliability & Logs | Automatic Step Retry & Failure Alert Engine | `app/engine/retry_manager.py` | High | 5 | 5h |
+| **US-25** | Ravi | Garima | FastAPI & Approvals | FastAPI Approval Pause, Resume & Reject Flow | `app/approvals/approval_service.py`, `app/api/` | High | 3 | 3h |
+| **US-26** | Ravi | Deepak | FastAPI & Monitoring | FastAPI Workflow Status, Logs & Audit Routes | `app/api/routes/execution_routes.py` | High | 3 | 3h |
+| **US-27** | Ravi | Deepak | FastAPI & Recovery | FastAPI Startup Hook & Manual Retry Routes | `app/api/routes/task_routes.py`, `app/main.py` | High | 2 | 2h |
+| **US-28** | Deepak | Ravi | Database & Logs | Step Attempt & JSONB Execution Audit Logs | `app/database/repositories/execution_repository.py` | High | 3 | 4h |
+| **US-29** | Deepak | Garima | Database & State | DB Idempotency Key & Crash State Rehydrator | `app/engine/recovery_manager.py`, `workflow_steps` | High | 3 | 4h |
+| **US-30** | Garima | Deepak | Reliability & Logs | Automatic Step Retry & Failure Alert Engine | `app/engine/retry_manager.py` | High | 5 | 5h |
 | **US-31** | Garima | Himanshu | Approvals & Logs | Approval Audit Log & Message Clarity Review | `app/approvals/`, `app/api/routes/` | Low | 2 | 3h |
 | **US-32** | Himanshu | Garima | Testing & QA | Approval Lifecycle & Idempotency Tests | `tests/test_approvals.py` | High | 2 | 2h |
 
@@ -88,42 +89,42 @@
 
 | Story ID | Owner | Helper | Module | User Story Title | Folder / Schema | Priority | SP | Hrs |
 |---|---|---|---|---|---|---|---:|---:|
-| **US-33** | Deepak | Himanshu | E2E Validation | E2E HR Onboarding Complete Flow Test | `tests/test_workflow.py` | High | 3 | 4h |
-| **US-34** | Deepak | Garima | Docs & Demo | Setup Runbook & 3-Scenario Live Demo | `README.md`, `docs/` | High | 3 | 4h |
-| **US-35** | Ravi | Garima | Logs & Persistence | DB Persistence & Audit Log Restart Verification | `tests/test_recovery.py` | High | 3 | 3h |
-| **US-36** | Ravi | Deepak | E2E Validation | E2E IT Issue Workflow & Final Bug Fixes | `tests/test_workflow.py` | Medium | 2 | 3h |
-| **US-37** | Ravi | Garima | Docs & Logs | Error Hardening & Log Troubleshooting Guide | `app/core/exceptions.py`, `docs/` | Low | 1 | 2h |
+| **US-33** | Ravi | Himanshu | FastAPI & E2E | E2E HR Onboarding Complete Flow via FastAPI | `tests/test_workflow.py` | High | 3 | 3h |
+| **US-34** | Deepak | Garima | Docs & Demo | DB Setup Runbook & 3-Scenario Live Demo | `README.md`, `docs/` | High | 3 | 4h |
+| **US-35** | Deepak | Garima | Database & Persistence | DB Persistence & Audit Log Restart Verification | `tests/test_recovery.py` | High | 3 | 4h |
+| **US-36** | Ravi | Deepak | FastAPI & E2E | E2E IT Issue Workflow & Final API Bug Fixes | `tests/test_workflow.py` | Medium | 2 | 3h |
+| **US-37** | Ravi | Garima | FastAPI & Hardening | FastAPI Error Hardening & API Troubleshooting Guide | `app/core/exceptions.py`, `docs/` | Low | 1 | 2h |
 | **US-38** | Garima | Himanshu | E2E Validation | E2E Failure, Retry & Duplicate Protection Test | `tests/test_recovery.py` | High | 3 | 4h |
 | **US-39** | Garima | Deepak | Docs & Demo | Manager Approval Demo Script & HITL Guide | `docs/` | Medium | 2 | 4h |
 | **US-40** | Himanshu | Deepak | Testing & QA | Final System UAT & Audit Log Sign-Off | `tests/` | High | 2 | 2h |
 
 ---
 
-## 4. Individual Database Schema Coverage (`agent_workflow_erd_v7.png` & `architecture.md`)
+## 4. Individual Database Schema Coverage (`Docs/DataBase Schema.png` & `Docs/architecture.md`)
 
-| Database Table / Schema | Covered By Stories | Core Fields & Purpose |
-|---|---|---|
-| `users` | `US-03`, `US-04` | `user_id` (PK), `name`, `email`, `password_hash`, `role`, `created_at` |
-| `agents` | `US-03`, `US-04` | `agent_id` (PK), `owner_user_id` (FK → `users`), `description` (Orchestrator, Execution, Approval) |
-| `workflows` | `US-03`, `US-11`, `US-17` | `workflow_id` (PK), `agent_id`/`user_id` (FK), `description`, `request`, `workflow_definition` JSON, `status`, `response` |
-| `workflow_steps` / `task_dependencies` | `US-03`, `US-05`, `US-11`, `US-14`, `US-29` | `workflow_step_id` (PK), `workflow_id` (FK), `depends_on`, `status`, `max_retry`, `idempotency_key`, `response` |
-| `approval_request` (`approvals`) | `US-03`, `US-07`, `US-15`, `US-22`, `US-25` | `approval_id` (PK), `workflow_id`, `user_id`, `approver_agent_id`, `approval_description`, `status`, `comment`, `requested_at`, `expires_at` |
-| `business_record` | `US-03`, `US-12`, `US-21` | `record_id` (PK), `agent_id` (FK), `status`, `created_at` (HR employee records, docs, IT tickets) |
-| `logs` (`execution_logs`) | `US-03`, `US-26`, `US-28`, `US-35`, `US-37` | `workflow_id` (FK), `workflow_step_id` (FK), `attempt_number`, `data` (JSONB), `created_at` |
+| Database Table / Schema | Covered By Stories | Owner | Core Fields & Purpose |
+|---|---|---|---|
+| `users` | `US-03`, `US-04` | **Deepak** | `user_id` (PK), `name`, `email`, `password_hash`, `role`, `created_at` |
+| `agents` | `US-03`, `US-04` | **Deepak** | `agent_id` (PK), `owner_user_id` (FK → `users`), `description` (Orchestrator, Execution, Approval) |
+| `workflows` | `US-03`, `US-11`, `US-17` | **Deepak** | `workflow_id` (PK), `agent_id`/`user_id` (FK), `description`, `request`, `workflow_definition` JSON, `status`, `response` |
+| `workflow_steps` / `task_dependencies` | `US-03`, `US-05`, `US-11`, `US-14`, `US-29` | **Deepak**, Garima | `workflow_step_id` (PK), `workflow_id` (FK), `depends_on`, `status`, `max_retry`, `idempotency_key`, `response` |
+| `approval_request` (`approvals`) | `US-03`, `US-07`, `US-15`, `US-22`, `US-25` | **Deepak**, Garima | `approval_id` (PK), `workflow_id`, `user_id`, `approver_agent_id`, `approval_description`, `status`, `comment`, `requested_at`, `expires_at` |
+| `business_record` | `US-03`, `US-12`, `US-21` | **Deepak**, Ravi | `record_id` (PK), `agent_id` (FK), `status`, `created_at` (HR employee records, docs, IT tickets) |
+| `logs` (`execution_logs`) | `US-03`, `US-26`, `US-28`, `US-35` | **Deepak**, Ravi | `workflow_id` (FK), `workflow_step_id` (FK), `attempt_number`, `data` (JSONB), `created_at` |
 
 ---
 
-## 5. Folder-by-Folder Story Mapping (`architecture.md` §14)
+## 5. Folder-by-Folder Story Mapping (`Docs/architecture.md` §14)
 
 | Folder | Assigned Stories | Lead(s) |
 |---|---|---|
-| `app/main.py`, `app/core/` | `US-01`, `US-37` | Deepak, Ravi |
-| `app/schemas/`, `app/models/` | `US-02`, `US-06` | Deepak, Garima |
-| `app/database/` & `repositories/` | `US-03`, `US-04`, `US-11`, `US-15`, `US-28` | Ravi, Garima |
+| `app/main.py`, `app/core/` | `US-01`, `US-27`, `US-37` | **Ravi** (FastAPI) |
+| `app/schemas/`, `app/models/` | `US-02`, `US-06` | **Ravi**, Garima |
+| `app/database/` & `repositories/` | `US-03`, `US-04`, `US-11`, `US-15`, `US-21`, `US-28`, `US-29` | **Deepak** (Database), Garima |
 | `app/agents/` & `prompts/` | `US-09`, `US-10`, `US-13` | Deepak, Ravi |
-| `app/engine/` | `US-05`, `US-14`, `US-17`, `US-18`, `US-21`, `US-27`, `US-29`, `US-30` | Garima, Deepak, Ravi |
-| `app/tools/` | `US-12`, `US-20` | Ravi |
-| `app/approvals/` | `US-07`, `US-22`, `US-25`, `US-31` | Garima, Deepak |
-| `app/services/`, `app/api/routes/` | `US-17`, `US-19`, `US-23`, `US-26` | Deepak, Garima |
-| `tests/` | `US-08`, `US-16`, `US-24`, `US-32`, `US-33`, `US-35`, `US-36`, `US-38`, `US-40` | Himanshu, Deepak, Ravi, Garima |
+| `app/engine/` | `US-05`, `US-14`, `US-17`, `US-18`, `US-21`, `US-29`, `US-30` | Garima, Deepak |
+| `app/tools/` | `US-12`, `US-20` | **Ravi** |
+| `app/approvals/` | `US-07`, `US-22`, `US-25`, `US-31` | **Garima**, Ravi |
+| `app/services/`, `app/api/routes/` | `US-17`, `US-19`, `US-23`, `US-25`, `US-26`, `US-27` | **Ravi** (FastAPI), Garima, Deepak |
+| `tests/` | `US-08`, `US-16`, `US-24`, `US-32`, `US-33`, `US-35`, `US-36`, `US-38`, `US-40` | Himanshu, Ravi, Deepak, Garima |
 | `README.md`, `docs/` | `US-34`, `US-37`, `US-39` | Deepak, Ravi, Garima |

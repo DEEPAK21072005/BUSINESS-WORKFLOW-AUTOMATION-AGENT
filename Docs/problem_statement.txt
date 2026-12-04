@@ -1,0 +1,17 @@
+Autonomous Business Workflow Automation Assistant
+Problem background
+Routine business processes often involve multiple steps across different systems, such as creating a request,
+checking information, notifying stakeholders and updating a record. These workflows can be delayed by manual
+coordination, missed steps and a lack of visibility into execution status.
+Problem statement
+Develop an assistant that accepts a business request in natural language, converts it into an actionable workflow,
+determines the sequence and dependencies of required steps, and coordinates their execution. The system should be
+able to pause when information or approval is required, continue after the required input is received and recover safely
+when an individual step fails.
+Expected system behavior
+Every workflow should have a visible status and an execution history. The system should prevent accidental duplicate
+actions, distinguish completed steps from pending or failed steps and allow a user to understand, approve or reject
+proposed actions. It should support safe retry or recovery without restarting the entire workflow unnecessarily.
+Demonstration scenario
+Demonstrate one complete business workflow, one workflow that pauses for approval and one workflow that
+encounters a failure and recovers or reports the issue clearly.
