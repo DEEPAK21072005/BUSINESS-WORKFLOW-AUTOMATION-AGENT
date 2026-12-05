@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>FlowPilot · RAG & HITL Console</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%236366f1'/%3E%3Cpath d='M6 8h4l3 4h5M6 16h4l2-2.5' stroke='white' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
+</head>
+<body>
+  <div id="app">
+    <section id="login-view" class="login" hidden>
+      <div class="login-hero">
+        <div class="brand brand-lg">
+          <span class="logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 7h6l4 5h6M4 17h6l3-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="4" cy="7" r="1.9" fill="currentColor"/>
+              <circle cx="4" cy="17" r="1.9" fill="currentColor"/>
+              <circle cx="20" cy="12" r="1.9" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="brand-text">FlowPilot<small>RAG &amp; HITL console</small></span>
+        </div>
+
+        <h1>ChromaDB knowledge retrieval with Human-in-the-Loop governance.</h1>
+        <p class="lede">
+          Push documents into cosine-similarity vector chunks, ask grounded questions in the Assistant,
+          and route requests or AI answers through 24-hour human approval backed by SQLite.
+        </p>
+      </div>
+
+      <div class="login-panel">
+        <div class="auth-switch" role="tablist" aria-label="Authentication">
+          <button type="button" class="auth-tab active" data-action="auth-tab" data-tab="login" role="tab" aria-selected="true">Sign in</button>
+          <button type="button" class="auth-tab" data-action="auth-tab" data-tab="signup" role="tab" aria-selected="false">Create account</button>
+        </div>
+
+        <form id="login-form" class="card login-card" novalidate>
+          <h2>Sign in</h2>
+          <p class="muted">Use your account credentials.</p>
+
+          <label class="field">
+            <span>Email</span>
+            <input id="login-email" name="email" type="email" autocomplete="username"
+                   required value="ravi@company.com" spellcheck="false" />
+          </label>
+
+          <label class="field">
+            <span>Password</span>
+            <input id="login-password" name="password" type="password"
+                   autocomplete="current-password" required value="root" />
+          </label>
+
+          <div id="login-error" class="form-error" role="alert" hidden></div>
+
+          <button id="login-submit" class="btn primary block" type="submit">
+            <span class="btn-label">Sign in</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+        </form>
+
+        <form id="signup-form" class="card login-card" hidden novalidate>
+          <h2>Create account</h2>
+          <p class="muted">New accounts start as Employee. An admin can update your role later.</p>
+
+          <label class="field">
+            <span>Full name</span>
+            <input id="signup-name" name="name" type="text" autocomplete="name"
+                   required minlength="2" maxlength="160" placeholder="Asha Verma" />
+          </label>
+
+          <label class="field">
+            <span>Work email</span>
+            <input id="signup-email" name="email" type="email" autocomplete="username"
+                   required placeholder="asha@company.com" spellcheck="false" />
+          </label>
+
+          <label class="field">
+            <span>Password</span>
+            <input id="signup-password" name="password" type="password"
+                   autocomplete="new-password" required minlength="8" maxlength="128"
+                   placeholder="At least 8 characters" />
+          </label>
+
+          <label class="field">
+            <span>Department <em class="faint">(optional)</em></span>
+            <input id="signup-department" name="department" type="text"
+                   maxlength="120" placeholder="Engineering" />
+          </label>
+
+          <div id="signup-error" class="form-error" role="alert" hidden></div>
+
+          <button id="signup-submit" class="btn primary block" type="submit">
+            <span class="btn-label">Create account</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+          <p class="hint center">Self-service signup always assigns the Employee role.</p>
+        </form>
+      </div>
+    </section>
+
+    <div id="shell" class="shell" hidden>
+      <aside class="sidebar">
+        <a class="brand" href="#/assistant">
+          <span class="logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 7h6l4 5h6M4 17h6l3-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="4" cy="7" r="1.9" fill="currentColor"/>
+              <circle cx="4" cy="17" r="1.9" fill="currentColor"/>
+              <circle cx="20" cy="12" r="1.9" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="brand-text">FlowPilot<small>RAG &amp; HITL console</small></span>
+        </a>
+
+        <nav class="nav" id="nav" aria-label="Primary">
+          <a class="nav-item" href="#/requests" data-nav="requests" id="nav-requests" hidden>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 11.5l2 2 4.5-4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><rect x="3.5" y="3.5" width="17" height="17" rx="4" stroke="currentColor" stroke-width="1.7"/></svg>
+            <span>HITL</span>
+            <span class="badge" id="request-badge" hidden>0</span>
+          </a>
+          <a class="nav-item" href="#/admin" data-nav="admin" id="nav-admin" hidden>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 20c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16 8.5h5M18.5 6v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span>Dashboard</span>
+          </a>
+          <a class="nav-item" href="#/assistant" data-nav="assistant" id="nav-assistant">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9L18 15z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            <span>Assistant</span>
+          </a>
+          <a class="nav-item" href="#/documents" data-nav="documents" id="nav-documents" hidden>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3.5h7l4 4V20a1 1 0 01-1 1H7a1 1 0 01-1-1V4.5a1 1 0 011-1z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3.5V8h4.5M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span>Document</span>
+          </a>
+          <a class="nav-item" href="#/history" data-nav="history" id="nav-history">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="4" width="17" height="6" rx="2" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="14" width="17" height="6" rx="2" stroke="currentColor" stroke-width="1.7"/></svg>
+            <span id="nav-history-label">Request History</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-foot"></div>
+
+        <div class="user-card">
+          <div class="avatar" id="user-avatar">?</div>
+          <div class="user-meta">
+            <strong id="user-name">Loading…</strong>
+            <span id="user-email"></span>
+          </div>
+          <button class="icon-btn" type="button" data-action="logout" title="Sign out" aria-label="Sign out">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 16l-4-4 4-4M6 12h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <span class="role-badge" id="user-role">—</span>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <header class="topbar">
+          <div class="topbar-title">
+            <h1 id="page-title">Assistant</h1>
+            <p id="page-subtitle" class="muted"></p>
+          </div>
+          <div class="topbar-actions"></div>
+        </header>
+
+        <main id="main" tabindex="-1"></main>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <dialog id="decision-dialog" aria-labelledby="decision-title">
+    <form id="decision-form">
+      <div class="dialog-head">
+        <h2 id="decision-title">Approve request</h2>
+        <button type="button" class="icon-btn" data-action="close-decision" aria-label="Close">✕</button>
+      </div>
+      <p id="decision-subtitle" class="muted"></p>
+      <label class="field" id="decision-answer-wrap">
+        <span>Verified Answer <em class="faint">(chunked &amp; saved to ChromaDB when approved)</em></span>
+        <textarea id="decision-answer" rows="4" maxlength="12000"
+                  placeholder="Review or edit the answer to store as ChromaDB chunks…"></textarea>
+      </label>
+      <label class="field">
+        <span>Reviewer note <em class="faint">(optional)</em></span>
+        <textarea id="decision-comment" rows="2" maxlength="2000"
+                  placeholder="Add context for the requester…"></textarea>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" data-action="close-decision">Cancel</button>
+        <button type="submit" class="btn primary" id="decision-submit">
+          <span class="btn-label">Approve</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="./app.js?v=3"></script>
+</body>
+</html>
