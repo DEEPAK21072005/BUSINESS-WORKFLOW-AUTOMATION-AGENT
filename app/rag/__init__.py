@@ -13,6 +13,7 @@ from app.rag.exceptions import (
     UnsupportedFileTypeError,
     VectorStoreError,
 )
+from app.rag.pipeline import PipelineRetrieveResponse, RAGPipeline
 from app.rag.schemas import (
     DocumentChunk,
     DocumentMetadata,
@@ -43,4 +44,6 @@ __all__ = [
     "RAGQuery",
     "RAGResponse",
     "IngestionResult",
+    "PipelineRetrieveResponse",
+    "RAGPipeline",
 ]

@@ -182,6 +182,34 @@ class ChromaVectorStore:
 
         return list(by_doc.values())
 
+    def get_document_chunks(self, document_id: str) -> List[Dict[str, Any]]:
+        """Return all stored chunks and metadata for a specific document_id."""
+        try:
+            data = self._collection.get(
+                where={"document_id": document_id},
+                include=["documents", "metadatas"],
+            )
+        except Exception as exc:
+            raise VectorStoreError(f"Failed to fetch chunks for {document_id}: {exc}", cause=exc) from exc
+
+        chunks: List[Dict[str, Any]] = []
+        for cid, content, meta in zip(
+            data.get("ids") or [],
+            data.get("documents") or [],
+            data.get("metadatas") or [],
+        ):
+            metadata = dict(meta or {})
+            chunks.append(
+                {
+                    "chunk_id": cid,
+                    "chunk_index": int(metadata.get("chunk_index", 0)),
+                    "content": content or "",
+                    "metadata": metadata,
+                }
+            )
+        chunks.sort(key=lambda item: item["chunk_index"])
+        return chunks
+
     def reset_collection(self) -> None:
         """Delete and recreate the collection cleanly."""
         try:
