@@ -1,983 +1,251 @@
-# Autonomous Business Workflow Automation Assistant
+# Architecture
 
-<p align="center">
-
-**An AI-powered autonomous business workflow orchestration and execution platform**
-
-Transform natural-language business requests into structured, executable workflows with intelligent planning, dependency resolution, automated tool execution, human approvals, persistent state management, and failure recovery.
-
-</p>
+This document describes the runtime architecture of the **Autonomous Business
+Workflow Automation Assistant**. The diagrams are written in
+[Mermaid](https://mermaid.js.org/) and render automatically on GitHub, GitLab and
+many Markdown viewers.
 
 ---
 
-## 1. Project Overview
-
-The **Autonomous Business Workflow Automation Assistant** is an AI-powered platform designed to automate complex and repetitive business operations.
-
-Traditional business automation systems require users to manually configure workflows, define conditions, connect tools, and specify execution sequences.
-
-Our system introduces an intelligent automation layer that allows users to describe business requirements in natural language. The AI interprets the request, generates a structured workflow, identifies dependencies, and passes the workflow to a custom execution engine.
-
-The execution engine manages the entire lifecycle, including task scheduling, business tool execution, approval management, persistent state, error handling, and recovery.
-
-### Example Business Scenario: Employee Onboarding
-
-A manager provides the following instruction:
-
-> Onboard a new employee named Deepak as an AI Engineer in the Engineering department. Create the employee record, assign the department, generate onboarding documents, request manager approval, and send a welcome email after approval.
-
-The system automatically:
-
-1. Understands the business request.
-2. Extracts the required information.
-3. Generates a structured workflow.
-4. Creates a Directed Acyclic Graph (DAG).
-5. Resolves task dependencies.
-6. Executes independent operations.
-7. Pauses execution for manager approval.
-8. Resumes execution after approval.
-9. Sends the welcome notification.
-10. Stores execution history and final status.
-
-**Core Principle:**
-
-The AI determines what needs to happen, while the workflow engine determines how it should happen reliably.
-
----
-
-## 2. Problem Statement
-
-Businesses perform numerous repetitive operations across departments such as HR, IT, Finance, and Administration.
-
-Existing automation approaches often face the following limitations:
-
-- Manual workflow configuration.
-- Lack of intelligent task planning.
-- Rigid execution sequences.
-- Difficulty managing task dependencies.
-- Limited human approval integration.
-- Poor visibility into execution status.
-- Failure handling that requires manual intervention.
-- Lack of reliable execution-state persistence.
-- Duplicate execution of business operations.
-
-Our objective is to develop an autonomous system that addresses these challenges through intelligent planning and reliable workflow execution.
-
----
-
-## 3. Proposed Solution
-
-We propose a modular AI-powered business workflow automation platform consisting of two major subsystems.
-
-### A. Intelligent Planning System
-
-Responsible for understanding user instructions and generating structured workflows.
-
-Responsibilities:
-
-- Natural-language understanding.
-- Business request extraction.
-- LLM-based task planning.
-- Structured JSON generation.
-- Workflow validation.
-- DAG construction.
-- Dependency identification.
-
-### B. Workflow Execution System
-
-Responsible for executing the generated workflow reliably.
-
-Responsibilities:
-
-- Workflow orchestration.
-- Dependency resolution.
-- Task scheduling.
-- Business tool execution.
-- Approval management.
-- State persistence.
-- Retry and recovery.
-- Execution logging.
-- Duplicate execution prevention.
-
----
-
-# 4. System Architecture
-
-## 4.1 High-Level Architecture (HLD)
+## 1. System architecture
 
 ```mermaid
 flowchart TB
-    U["Business User"]
-    UI["User Interface / Swagger"]
-    API["FastAPI Backend"]
-
-    subgraph AI["INTELLIGENT PLANNING LAYER"]
-        NLP["Natural Language Processing"]
-        LLM["LLM Planning Agent"]
-        VALID["Workflow Validation"]
-        DAG["DAG Generation"]
+    subgraph CLIENT["Client"]
+        UI["Web console /ui/<br/>HTML · CSS · JS"]
+        CLI["API clients<br/>curl · OpenAPI /docs"]
     end
 
-    subgraph ENGINE["WORKFLOW EXECUTION LAYER"]
-        ORCH["Workflow Orchestrator"]
-        DEP["Dependency Resolver"]
-        SCHED["Task Scheduler"]
-        EXEC["Task Executor"]
-        STATE["State Manager"]
-        REC["Recovery Manager"]
+    subgraph API["FastAPI application"]
+        MW["Middleware<br/>request id · CORS · error envelope"]
+        subgraph ROUTES["REST routes"]
+            R_AUTH["/auth"]
+            R_WF["/workflows · /tasks"]
+            R_APPR["/approvals"]
+            R_DOC["/documents"]
+            R_ASST["/assistant"]
+            R_ADMIN["/admin"]
+            R_HEALTH["/health"]
+        end
+        DEPS["Auth + RBAC dependencies<br/>JWT · Principal · permissions"]
     end
 
-    subgraph TOOLS["BUSINESS TOOL EXECUTION"]
-        HR["HR Tools"]
-        EMAIL["Email Tools"]
-        IT["IT Tools"]
-        CUSTOM["Custom Business Tools"]
+    subgraph SVC["Application services"]
+        WFS["WorkflowService<br/>create · plan · clarify · execute"]
+        DOCS["DocumentService<br/>upload · extract · ask"]
+        ASST["AssistantService<br/>chat · email draft · send"]
     end
 
-    subgraph APPROVAL["HUMAN-IN-THE-LOOP"]
-        AM["Approval Manager"]
-        HUMAN["Manager Approval"]
+    subgraph AGENTS["Agent layer"]
+        PLAN["PlanningAgent<br/>LangGraph state machine"]
+        VALID["PlanValidator<br/>tools · RBAC · DAG · refs"]
+        DOCA["DocumentAgent<br/>structured extraction"]
     end
 
-    subgraph DATA["PERSISTENCE LAYER"]
-        DB["PostgreSQL"]
-        LOG["Execution Logs"]
+    subgraph ENGINE["Workflow engine"]
+        ORCH["Orchestrator<br/>advisory lock · run loop · recovery"]
+        DAG["dag_scheduler<br/>cycles · topo order · ready steps · $refs"]
+        EXEC["TaskExecutor<br/>input resolution · tool call · retries"]
+        RETRY["retry_manager<br/>idempotency keys · backoff"]
+        APPR["ApprovalManager<br/>pending · decide · resume/reject"]
     end
 
-    U --> UI
-    UI --> API
-    API --> NLP
-    NLP --> LLM
-    LLM --> VALID
-    VALID --> DAG
-    DAG --> ORCH
+    subgraph TOOLS["Tool layer (7 allow-listed tools)"]
+        REG["registry"]
+        HR["hr.py<br/>create_employee · assign_department<br/>generate_onboarding_docs"]
+        IT["it.py<br/>create_it_account · grant_admin_access"]
+        EMAIL["email.py<br/>send_welcome_email · send_notification_email"]
+    end
 
-    ORCH --> DEP
-    DEP --> SCHED
-    SCHED --> EXEC
+    subgraph DATA["Repositories and storage"]
+        REPOS["Repositories<br/>users · roles · tools · workflows · steps<br/>approvals · records · logs · documents · email"]
+        RAG["RAG store<br/>hashing embeddings · ChromaDB"]
+        FILES["Uploaded files<br/>data/documents"]
+    end
 
-    EXEC --> HR
-    EXEC --> EMAIL
-    EXEC --> IT
-    EXEC --> CUSTOM
+    subgraph EXT["External services"]
+        LLM["Gemini / OpenAI-compatible LLM"]
+        SMTP["SMTP server (optional)"]
+    end
 
-    EXEC --> AM
-    AM --> HUMAN
-    HUMAN --> AM
+    DB[("Neon PostgreSQL<br/>13 tables")]
 
-    ORCH --> STATE
-    EXEC --> REC
-    REC --> ORCH
+    UI --> MW
+    CLI --> MW
+    MW --> ROUTES
+    ROUTES --> DEPS
+    ROUTES --> WFS
 
-    STATE --> DB
-    EXEC --> LOG
-    LOG --> DB
-    DB --> STATE
+    WFS --> PLAN
+    WFS --> ORCH
+    WFS --> DOCS
+    WFS --> ASST
+
+    PLAN --> VALID
+    PLAN --> LLM
+    DOCA --> LLM
+
+    ORCH --> DAG
+    ORCH --> EXEC
+    ORCH --> APPR
+    EXEC --> RETRY
+    EXEC --> REG
+
+    REG --> HR
+    REG --> IT
+    REG --> EMAIL
+    EMAIL --> SMTP
+
+    WFS --> REPOS
+    ORCH --> REPOS
+    EXEC --> REPOS
+    TOOLS --> REPOS
+    REPOS --> DB
+
+    DOCS --> DOCA
+    DOCS --> RAG
+    DOCS --> FILES
+    ASST --> RAG
+    ASST --> LLM
+    ASST --> SMTP
 ```
 
-### Architecture Explanation
+### Layer responsibilities
 
-| Layer | Responsibility |
-|---|---|
-| Presentation Layer | Accepts business instructions and displays execution progress. |
-| API Layer | Handles requests, validation and communication. |
-| AI Planning Layer | Converts natural language into structured workflow definitions. |
-| Workflow Execution Layer | Controls scheduling, task execution and dependencies. |
-| Business Tool Layer | Executes real or simulated business operations. |
-| Approval Layer | Handles human decisions and execution checkpoints. |
-| Persistence Layer | Stores workflows, tasks, approvals and execution history. |
-
-## 4.2 Low-Level Architecture (LLD)
-
-The application follows a modular, layered architecture.
-
-```mermaid
-flowchart TB
-    A["FastAPI Routes"]
-    B["Request Validation"]
-    C["Workflow Service"]
-
-    subgraph PLANNING["Planning Components"]
-        D["LLM Client"]
-        E["Planning Agent"]
-        F["Workflow Parser"]
-        G["Workflow Validator"]
-    end
-
-    subgraph EXECUTION["Execution Components"]
-        H["Workflow Orchestrator"]
-        I["Dependency Resolver"]
-        J["Task Scheduler"]
-        K["Task Executor"]
-        L["Tool Registry"]
-    end
-
-    subgraph CONTROL["Control Components"]
-        M["Approval Manager"]
-        N["State Manager"]
-        O["Retry Manager"]
-        P["Execution Logger"]
-    end
-
-    subgraph DATABASE["Database Components"]
-        Q["Database Connection Manager"]
-        R["Query Executor"]
-        S["Repository Layer"]
-        T["PostgreSQL"]
-    end
-
-    A --> B --> C
-    C --> D
-    D --> E --> F --> G
-    G --> H
-    H --> I --> J --> K
-    K --> L
-
-    H --> M
-    H --> N
-    K --> O
-    K --> P
-
-    N --> Q
-    P --> Q
-    M --> S
-    Q --> R --> S --> T
-```
+| Layer | Modules | Responsibility |
+| --- | --- | --- |
+| **API edge** | `app/main.py`, `app/api/routes/*` | HTTP contract, request ids, error envelope, static UI |
+| **Auth / RBAC** | `app/core/security.py`, `app/api/deps.py`, `app/models/principal.py` | bcrypt, JWT, permission checks |
+| **Services** | `app/services/*`, `app/engine/workflow_service.py` | Application use-cases and orchestration entrypoints |
+| **Agents** | `app/agents/*` | Natural language → validated JSON plan; document extraction |
+| **Engine** | `app/engine/*` | DAG scheduling, step execution, retries, approvals, crash recovery |
+| **Tools** | `app/tools/*` | The only seven side-effecting operations in the system |
+| **Repositories** | `app/database/repositories/*` | Parameterised raw SQL inside explicit transactions |
+| **Storage** | `app/rag/*`, `data/` | ChromaDB vectors, uploaded files, PostgreSQL source of truth |
 
 ---
 
-# 5. Workflow Lifecycle
-
-The platform follows a controlled workflow execution lifecycle.
-
-```mermaid
-flowchart TD
-    A["User Business Request"]
-    B["Request Validation"]
-    C["LLM Workflow Planning"]
-    D["Structured Workflow JSON"]
-    E["Workflow Validation"]
-    F["DAG Construction"]
-    G["Dependency Resolution"]
-    H["Ready Task Identification"]
-    I["Task Execution"]
-    J{"Execution Result?"}
-    K["Update Task State"]
-    L{"Approval Required?"}
-    M["Wait for Human Approval"]
-    N{"Approved?"}
-    O["Continue Workflow"]
-    P["Retry / Recovery"]
-    Q["Workflow Completed"]
-    R["Workflow Rejected / Failed"]
-
-    A --> B --> C --> D --> E --> F --> G --> H --> I
-    I --> J
-    J -->|Success| K
-    J -->|Failure| P
-    P -->|Retry| I
-    P -->|Unrecoverable| R
-    K --> L
-    L -->|Yes| M
-    L -->|No| O
-    M --> N
-    N -->|Yes| O
-    N -->|No| R
-    O --> G
-    G -->|All tasks completed| Q
-```
-
-### Workflow States
-
-| State | Description |
-|---|---|
-| CREATED | Workflow has been created. |
-| PLANNING | AI is generating the workflow. |
-| READY | Workflow is validated and ready for execution. |
-| RUNNING | Tasks are being executed. |
-| WAITING_FOR_APPROVAL | Human approval is required. |
-| PAUSED | Workflow execution is temporarily stopped. |
-| COMPLETED | All required tasks are completed. |
-| FAILED | Workflow execution has failed. |
-| CANCELLED | Workflow was cancelled. |
-
-### Task States
-
-- PENDING
-- READY
-- RUNNING
-- COMPLETED
-- FAILED
-- WAITING_FOR_APPROVAL
-- RETRYING
-- SKIPPED
-- CANCELLED
-
----
-
-# 6. DAG-Based Workflow Management
-
-A Directed Acyclic Graph (DAG) represents the relationship between individual workflow tasks.
-
-Each node represents an operation, and each directed edge represents a dependency.
-
-### Example: Employee Onboarding
-
-```mermaid
-flowchart TD
-    A["Create Employee Record"]
-    B["Assign Department"]
-    C["Generate Onboarding Documents"]
-    D["Request Manager Approval"]
-    E["Send Welcome Email"]
-    F["Complete Onboarding"]
-
-    A --> B
-    A --> C
-    B --> D
-    C --> D
-    D --> E
-    E --> F
-```
-
-### Why DAG?
-
-DAG-based execution provides:
-
-- Dependency-aware task execution.
-- Identification of independently executable tasks.
-- Parallel execution opportunities.
-- Prevention of circular dependencies.
-- Better scheduling and resource utilization.
-- Controlled workflow progression.
-
-### Dependency Resolution
-
-The dependency resolver uses topological sorting to identify tasks that can execute.
-
-A task becomes READY only when all its required predecessor tasks have completed successfully.
-
----
-
-# 7. AI Planning Architecture
-
-The AI planning layer converts user instructions into structured workflow definitions.
-
-### Planning Pipeline
-
-```text
-Natural Language Input
-        |
-        v
-Request Understanding
-        |
-        v
-Business Information Extraction
-        |
-        v
-LLM-Based Workflow Planning
-        |
-        v
-Structured JSON Generation
-        |
-        v
-Workflow Schema Validation
-        |
-        v
-Dependency Identification
-        |
-        v
-DAG Generation
-        |
-        v
-Execution Engine
-```
-
-### Responsibilities of the LLM
-
-- Understand business intent.
-- Identify required operations.
-- Extract entities and parameters.
-- Select appropriate business tools.
-- Identify task relationships.
-- Generate structured workflow definitions.
-
-### Important Design Principle
-
-The LLM must not directly execute arbitrary business operations.
-
-It generates a structured plan. The backend validates that plan, checks available tools and permissions, and passes approved operations to the execution engine.
-
----
-
-# 8. Business Tool Execution Architecture
-
-The tool execution subsystem allows the workflow engine to interact with different business systems.
-
-### Initial Business Tools
-
-| Business Domain | Example Operations |
-|---|---|
-| HR | Create employee, update employee, assign department. |
-| Email | Send welcome email, send notification. |
-| IT | Create account request, request system access. |
-| Documents | Generate onboarding documents. |
-| Approval | Submit approval request, retrieve decision. |
-
-### Tool Execution Flow
-
-```mermaid
-flowchart TD
-    A["Workflow Task"]
-    B["Tool Registry"]
-    C["Tool Identification"]
-    D["Input Validation"]
-    E["Permission Check"]
-    F["Tool Execution"]
-    G{"Result"}
-    H["Save Result"]
-    I["Return Failure"]
-    J["Update Workflow State"]
-
-    A --> B --> C --> D --> E --> F --> G
-    G -->|Success| H --> J
-    G -->|Failure| I --> J
-```
-
-### Tool Registry
-
-The Tool Registry maintains the available business tools and their execution interfaces.
-
-Each tool should define:
-
-- Tool name.
-- Description.
-- Input schema.
-- Output schema.
-- Execution function.
-- Permission requirements.
-- Idempotency behavior.
-
-Tools should be registered through controlled Python interfaces rather than allowing arbitrary LLM-generated code execution.
-
----
-
-# 9. Human-in-the-Loop Approval System
-
-Certain business operations require human authorization before execution.
-
-Examples:
-
-- Employee onboarding approval.
-- Financial transaction approval.
-- IT access authorization.
-- Sensitive business record updates.
-
-### Approval Lifecycle
+## 2. Request lifecycle: natural language to completed workflow
 
 ```mermaid
 sequenceDiagram
-    participant O as Orchestrator
-    participant A as Approval Manager
+    autonumber
+    actor U as Requester
+    participant UI as Web console
+    participant API as FastAPI
+    participant S as WorkflowService
+    participant P as PlanningAgent
+    participant V as PlanValidator
     participant DB as PostgreSQL
-    participant M as Manager
+    participant O as Orchestrator
+    participant E as TaskExecutor
+    participant T as Tool
+    participant A as ApprovalManager
+    actor M as Approver
 
-    O->>A: Request Approval
-    A->>DB: Store Approval Request
-    A-->>M: Notify Manager
+    U->>UI: Enter a business request
+    UI->>API: POST /workflows
+    API->>S: create(request, principal)
+    S->>DB: INSERT workflows (PLANNING)
+    S->>P: plan(request, permissions, catalog)
+    P->>P: analyze → detect missing → generate JSON
+    P->>V: validate(plan)
+    V-->>P: normalised plan or errors
 
-    M->>A: Approve / Reject
-    A->>DB: Update Decision
-
-    A-->>O: Approval Result
-
-    alt Approved
-        O->>O: Resume Workflow
-    else Rejected
-        O->>O: Stop or Handle Rejection
+    alt Missing information
+        P-->>S: NEEDS_INFO
+        S->>DB: UPDATE workflow WAITING_FOR_INFO
+        S-->>UI: 200 + missing-info questions
+        U->>UI: Answer the questions
+        UI->>API: POST /workflows/{id}/clarify
+        API->>S: clarify(answers)
+        S->>P: re-plan with hints
     end
+
+    P-->>S: PLANNED
+    S->>DB: INSERT workflow_steps + step_dependencies
+    S->>DB: UPDATE workflow READY + audit log
+    S-->>UI: 201 WorkflowDetail
+
+    U->>UI: Execute
+    UI->>API: POST /workflows/{id}/execute
+    API->>O: execute(workflow_id)
+    O->>DB: pg_try_advisory_lock + recover RUNNING steps
+
+    loop Until terminal or waiting
+        O->>DB: Read ready steps and approval state
+        O->>E: execute_step(step)
+        E->>DB: Resolve $ref inputs from completed steps
+
+        alt Step requires human approval
+            E->>A: request approval
+            A->>DB: INSERT approval_request (PENDING)
+            A->>DB: step + workflow WAITING_FOR_APPROVAL
+            O-->>API: paused
+            API-->>UI: WAITING_FOR_APPROVAL
+            M->>API: POST /approvals/{id}/approve
+            API->>A: approve()
+            A->>DB: APPROVED · step PENDING · workflow RUNNING
+            A->>O: resume()
+        else Executable step
+            E->>T: run tool(inputs)
+            T->>DB: INSERT business_record (idempotent)
+            E->>DB: UPDATE step COMPLETED + INSERT logs
+        end
+    end
+
+    O->>DB: UPDATE workflow COMPLETED / FAILED
+    O-->>API: ExecuteResponse
+    API-->>UI: status + step counts + response
 ```
-
-### Important Requirements
-
-- Persist approval requests.
-- Store approver identity.
-- Store approval timestamps.
-- Support approval and rejection.
-- Pause dependent task execution.
-- Resume execution after approval.
-- Maintain an audit trail.
-
-LangGraph can support the planning and agent workflow, while the application-level approval manager controls the actual business workflow checkpoint and persistence.
 
 ---
 
-# 10. Database Architecture
-
-Database: PostgreSQL
-
-Database access will be implemented using a custom database layer.
-
-**Restrictions:**
-- SQLAlchemy is not permitted.
-- ORM-based database access is not permitted.
-- Database operations must use explicitly written SQL queries.
-- Implement our own connection management, query execution and repository abstractions.
-
-### Proposed Database Schema
+## 3. Workflow state machine
 
 ```mermaid
-erDiagram
-    USERS ||--o{ WORKFLOWS : creates
-    WORKFLOWS ||--o{ WORKFLOW_TASKS : contains
-    WORKFLOW_TASKS ||--o{ TASK_DEPENDENCIES : has
-    WORKFLOW_TASKS ||--o{ APPROVALS : requires
-    WORKFLOWS ||--o{ EXECUTION_LOGS : records
-    WORKFLOW_TASKS ||--o{ EXECUTION_LOGS : generates
-    WORKFLOWS ||--o{ WORKFLOW_EXECUTIONS : tracks
-    WORKFLOW_EXECUTIONS ||--o{ EXECUTION_LOGS : records
-
-    USERS {
-        int user_id PK
-        string name
-        string email
-        string role
-        timestamp created_at
-    }
-
-    WORKFLOWS {
-        int workflow_id PK
-        int user_id FK
-        string workflow_name
-        string status
-        json workflow_definition
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    WORKFLOW_TASKS {
-        int task_id PK
-        int workflow_id FK
-        string task_name
-        string tool_name
-        json input_data
-        json output_data
-        string status
-        int retry_count
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    TASK_DEPENDENCIES {
-        int dependency_id PK
-        int task_id FK
-        int depends_on_task_id FK
-    }
-
-    APPROVALS {
-        int approval_id PK
-        int task_id FK
-        int approver_id FK
-        string status
-        string comments
-        timestamp requested_at
-        timestamp decided_at
-    }
-
-    WORKFLOW_EXECUTIONS {
-        int execution_id PK
-        int workflow_id FK
-        string status
-        timestamp started_at
-        timestamp completed_at
-    }
-
-    EXECUTION_LOGS {
-        int log_id PK
-        int workflow_id FK
-        int task_id FK
-        int execution_id FK
-        string event_type
-        text message
-        timestamp created_at
-    }
+stateDiagram-v2
+    [*] --> DRAFT
+    DRAFT --> PLANNING: plan
+    PLANNING --> WAITING_FOR_INFO: missing information
+    WAITING_FOR_INFO --> PLANNING: clarify
+    PLANNING --> READY: valid plan
+    PLANNING --> DRAFT: validation errors
+    READY --> RUNNING: execute
+    RUNNING --> WAITING_FOR_APPROVAL: gated step
+    WAITING_FOR_APPROVAL --> RUNNING: approve
+    WAITING_FOR_APPROVAL --> REJECTED: reject
+    RUNNING --> COMPLETED: all steps completed
+    RUNNING --> FAILED: retries exhausted
+    RUNNING --> CANCELLED: cancel
+    READY --> CANCELLED: cancel
+    FAILED --> RUNNING: retry / resume
+    COMPLETED --> [*]
+    FAILED --> [*]
+    REJECTED --> [*]
+    CANCELLED --> [*]
 ```
 
-### Database Responsibilities
-
-- Workflow persistence.
-- Task persistence.
-- Dependency mapping.
-- Approval history.
-- Execution tracking.
-- Tool execution results.
-- Retry tracking.
-- Audit logging.
-
-Use database transactions for critical state changes.
-
-Use appropriate foreign keys, indexes, constraints and timestamps.
+Step states: `PENDING → READY → RUNNING → COMPLETED | FAILED`, plus
+`WAITING_FOR_APPROVAL` and `SKIPPED`.
 
 ---
 
-# 11. State Management and Recovery
-
-The State Manager ensures that workflow execution can continue from the correct point.
-
-For example:
-
-If a workflow has five tasks and the fourth task fails, the system should not unnecessarily execute the first three completed tasks again.
-
-### Recovery Mechanism
+## 4. Planning agent internals (LangGraph)
 
 ```mermaid
-flowchart TD
-    A["Execute Task"]
-    B{"Success?"}
-    C["Persist Completed State"]
-    D["Persist Failure Details"]
-    E{"Retry Available?"}
-    F["Increment Retry Count"]
-    G["Execute Again"]
-    H["Mark Task Failed"]
-    I["Resume Workflow"]
-    J["Workflow Failure"]
-
-    A --> B
-    B -->|Yes| C --> I
-    B -->|No| D --> E
-    E -->|Yes| F --> G --> A
-    E -->|No| H --> J
+flowchart LR
+    START([request]) --> ANALYZE["analyze<br/>intent + entities"]
+    ANALYZE --> MISSING{"missing<br/>information?"}
+    MISSING -- yes --> FINAL1["finalize<br/>NEEDS_INFO"]
+    MISSING -- no --> GENERATE["generate plan<br/>LLM or rules"]
+    GENERATE --> VALIDATE["validate plan"]
+    VALIDATE --> ERRORS{"errors?"}
+    ERRORS -- yes, one repair --> REPAIR["LLM repair attempt"]
+    REPAIR --> VALIDATE
+    ERRORS -- no --> FINAL2["finalize<br/>PLANNED"]
+    ERRORS -- yes, no repair --> FINAL3["finalize<br/>INVALID"]
+    FINAL1 --> END([result])
+    FINAL2 --> END
+    FINAL3 --> END
 ```
-
-### Reliability Features
-
-1. Persistent workflow state.
-2. Task-level status management.
-3. Retry limits.
-4. Failure logging.
-5. Idempotency keys.
-6. Database transactions.
-7. Execution checkpoints.
-8. Recovery after server restart.
-
-**Important:** Exactly-once execution cannot be guaranteed merely through retries. Critical external operations need idempotency controls and appropriate handling of uncertain execution outcomes.
-
----
-
-# 12. Proposed Technology Stack
-
-| Category | Technology |
-|---|---|
-| Programming Language | Python |
-| Backend Framework | FastAPI |
-| API Documentation | Swagger / OpenAPI |
-| AI Integration | LLM |
-| Agent Workflow | LangGraph |
-| Workflow Representation | JSON |
-| Dependency Management | Custom DAG implementation |
-| Workflow Execution | Custom Python Orchestrator |
-| Database | PostgreSQL |
-| Database Connectivity | PostgreSQL driver |
-| Database Architecture | Custom connection manager, query executor and repositories |
-| Validation | Pydantic |
-| Testing | Pytest |
-| Version Control | Git and GitHub |
-
-### Technology Design Decisions
-
-- FastAPI handles HTTP requests and backend communication.
-- Pydantic validates request and workflow structures.
-- LangGraph supports AI planning and agent orchestration.
-- The custom DAG implementation handles business task dependencies.
-- The custom workflow orchestrator controls execution.
-- PostgreSQL stores persistent workflow information.
-- Explicit SQL queries are used instead of ORM abstractions.
-
-LangGraph is not a replacement for our complete business workflow engine. It supports the agent/planning side, while our custom engine handles durable business execution and task lifecycle management.
-
----
-
-# 13. Backend API Design
-
-Proposed REST API endpoints:
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | /workflows | Create a workflow request |
-| GET | /workflows | List workflows |
-| GET | /workflows/{id} | Get workflow details |
-| POST | /workflows/{id}/plan | Generate workflow plan |
-| POST | /workflows/{id}/validate | Validate workflow |
-| POST | /workflows/{id}/execute | Start execution |
-| GET | /workflows/{id}/status | Get execution status |
-| GET | /workflows/{id}/tasks | List workflow tasks |
-| GET | /tasks/{id} | Get task details |
-| POST | /tasks/{id}/retry | Retry a failed task |
-| GET | /approvals | List approval requests |
-| POST | /approvals/{id}/approve | Approve a request |
-| POST | /approvals/{id}/reject | Reject a request |
-| GET | /workflows/{id}/logs | Retrieve execution logs |
-| POST | /workflows/{id}/cancel | Cancel workflow |
-
-All endpoints should implement appropriate validation, authentication and authorization as required.
-
----
-
-# 14. Suggested Project Directory Structure
-
-```text
-autonomous-business-automation/
-│
-├── app/
-│   │
-│   ├── main.py
-│   │
-│   ├── api/
-│   │   ├── routes/
-│   │   │   ├── workflow_routes.py
-│   │   │   ├── task_routes.py
-│   │   │   ├── approval_routes.py
-│   │   │   └── execution_routes.py
-│   │   └── dependencies.py
-│   │
-│   ├── agents/
-│   │   ├── planning_agent.py
-│   │   ├── request_analyzer.py
-│   │   ├── workflow_generator.py
-│   │   └── prompts/
-│   │       └── planning_prompt.py
-│   │
-│   ├── engine/
-│   │   ├── orchestrator.py
-│   │   ├── task_scheduler.py
-│   │   ├── task_executor.py
-│   │   ├── state_manager.py
-│   │   ├── retry_manager.py
-│   │   └── recovery_manager.py
-│   │
-│   ├── tools/
-│   │   ├── tool_registry.py
-│   │   ├── hr_tools.py
-│   │   ├── email_tools.py
-│   │   ├── it_tools.py
-│   │   └── document_tools.py
-│   │
-│   ├── approvals/
-│   │   ├── approval_manager.py
-│   │   └── approval_service.py
-│   │
-│   ├── database/
-│   │   ├── connection.py
-│   │   ├── query_executor.py
-│   │   ├── transaction_manager.py
-│   │   ├── repositories/
-│   │   │   ├── workflow_repository.py
-│   │   │   ├── task_repository.py
-│   │   │   ├── approval_repository.py
-│   │   │   └── execution_repository.py
-│   │   └── schema.sql
-│   │
-│   ├── models/
-│   │   ├── workflow.py
-│   │   ├── task.py
-│   │   ├── approval.py
-│   │   └── execution.py
-│   │
-│   ├── schemas/
-│   │   ├── workflow_schema.py
-│   │   ├── task_schema.py
-│   │   └── approval_schema.py
-│   │
-│   ├── services/
-│   │   ├── workflow_service.py
-│   │   ├── execution_service.py
-│   │   └── approval_service.py
-│   │
-│   └── core/
-│       ├── config.py
-│       ├── exceptions.py
-│       └── logging.py
-│
-├── tests/
-│   ├── test_workflow.py
-│   ├── test_dag.py
-│   ├── test_execution.py
-│   ├── test_approvals.py
-│   ├── test_tools.py
-│   └── test_recovery.py
-│
-├── docs/
-│   ├── architecture.md
-│   ├── database_design.md
-│   └── api_documentation.md
-│
-├── .env.example
-├── .gitignore
-├── requirements.txt
-├── README.md
-└── run.py
-```
-
-This is the proposed logical structure. Actual files and modules may be adjusted during implementation without changing the architectural responsibilities.
-
----
-
-# 15. Development Roadmap
-
-The project is planned for five working days.
-
-| Day | Main Milestone | Expected Outcome |
-|---|---|---|
-| Day 1 | Architecture and Foundation | Project structure, database schema, API foundation and workflow definitions |
-| Day 2 | Core Development | LLM planning, DAG generation, dependency resolution and database layer |
-| Day 3 | Agent and Execution | Workflow orchestration, business tools and approval integration |
-| Day 4 | Reliability and Integration | State persistence, retry, recovery and module integration |
-| Day 5 | Testing and Delivery | End-to-end validation, debugging, documentation and demonstration |
-
----
-
-# 16. Testing Strategy
-
-Testing is performed at multiple levels.
-
-### Unit Testing
-
-Test individual components:
-
-- Workflow parser.
-- DAG builder.
-- Dependency resolver.
-- Tool registry.
-- Task executor.
-- Approval manager.
-- State manager.
-- Retry manager.
-
-### Integration Testing
-
-Test interactions between:
-
-- FastAPI and workflow services.
-- LLM planning and DAG generation.
-- DAG and execution engine.
-- Execution engine and business tools.
-- Approval manager and orchestrator.
-- State manager and PostgreSQL.
-
-### End-to-End Testing
-
-**Scenario 1: Successful Employee Onboarding**
-
-All tasks execute successfully.
-
-**Scenario 2: Approval Required**
-
-Workflow pauses and resumes after manager approval.
-
-**Scenario 3: Approval Rejected**
-
-Workflow follows the configured rejection policy.
-
-**Scenario 4: Business Tool Failure**
-
-A failed operation is retried according to the retry policy.
-
-**Scenario 5: Server Restart**
-
-A running workflow resumes from its persisted state without unnecessarily repeating completed operations.
-
-**Scenario 6: Duplicate Execution**
-
-The same critical operation is not accidentally executed twice.
-
----
-
-# 17. Security and Reliability Considerations
-
-The system must follow these principles:
-
-- Validate all user requests.
-- Validate all LLM-generated workflow definitions.
-- Use controlled tool registration.
-- Restrict sensitive tool operations.
-- Implement authentication and authorization.
-- Protect API credentials using environment variables.
-- Never expose secrets in execution logs.
-- Use database transactions for critical updates.
-- Implement idempotency for critical business operations.
-- Record approval decisions and audit events.
-- Prevent unauthorized workflow execution.
-- Apply appropriate retry limits and timeouts.
-
----
-
-# 18. Team Structure and Responsibilities
-
-The project has four members.
-
-| Team Member | Primary Responsibility | Total Available Hours |
-|---|---|---:|
-| Deepak | Database (PostgreSQL), AI Planning and Workflow Orchestrator | 40 |
-| Ravi | FastAPI Backend, Execution Agent and Business Tools | 40 |
-| Garima | Approval Agent (Human-in-the-Loop), DAG Engine, State and Retry | 40 |
-| Himanshu | Testing and End-to-End Validation | 10 |
-| **Total** | | **130** |
-
-Primary ownership does not restrict cross-functional contributions. All members can collaborate across modules according to availability and task dependencies.
-
----
-
-# 19. Future Enhancements
-
-Potential extensions beyond the initial implementation:
-
-- Finance and accounting automation.
-- CRM integrations.
-- Real email service integration.
-- Enterprise HR integrations.
-- Multiple business departments.
-- Advanced role-based access control.
-- Workflow templates.
-- Visual workflow builder.
-- Multi-agent collaboration.
-- Real-time execution monitoring.
-- Advanced analytics and reporting.
-- Multi-tenant business environments.
-- Scheduled and event-triggered workflows.
-- Human approval escalation.
-- Advanced workflow versioning.
-
----
-
-# 20. Expected Project Outcome
-
-The final deliverable will be an autonomous business workflow automation platform capable of:
-
-1. Understanding natural-language business requirements.
-2. Generating structured workflow definitions.
-3. Creating and validating DAG-based task dependencies.
-4. Executing business operations through registered tools.
-5. Supporting human approval checkpoints.
-6. Maintaining persistent workflow state.
-7. Handling failures and retries.
-8. Preventing duplicate critical operations.
-9. Maintaining execution history and audit logs.
-10. Demonstrating complete HR onboarding automation.
-
-The objective is not simply to build an AI chatbot that suggests business actions.
-
-It is to build an intelligent system that can plan, execute, monitor and recover real business workflows through a controlled and reliable architecture.
-
----
-
-## Project Philosophy
-
-**"From Natural Language to Autonomous Business Execution."**
-
-AI provides the intelligence.  
-The workflow engine provides control.  
-The database provides persistence.  
-Business tools provide execution.  
-Human approval provides accountability.
-
