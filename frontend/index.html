@@ -34,7 +34,8 @@
       <div class="login-panel">
         <div class="auth-switch" role="tablist" aria-label="Authentication">
           <button type="button" class="auth-tab active" data-action="auth-tab" data-tab="login" role="tab" aria-selected="true">Sign in</button>
-          <button type="button" class="auth-tab" data-action="auth-tab" data-tab="signup" role="tab" aria-selected="false">Create account</button>
+          <button type="button" class="auth-tab" data-action="auth-tab" data-tab="signup" role="tab" aria-selected="false">Employee signup</button>
+          <button type="button" class="auth-tab" data-action="auth-tab" data-tab="manager-signup" role="tab" aria-selected="false">Manager signup</button>
         </div>
 
         <form id="login-form" class="card login-card" novalidate>
@@ -97,6 +98,50 @@
             <span class="spinner" aria-hidden="true"></span>
           </button>
           <p class="hint center">Self-service signup always assigns the Employee role.</p>
+        </form>
+
+        <form id="manager-signup-form" class="card login-card" hidden novalidate>
+          <h2>Register Department Manager</h2>
+          <p class="muted">Register as a department manager with HITL approval permissions.</p>
+
+          <label class="field">
+            <span>Full name</span>
+            <input id="mgr-name" name="name" type="text" autocomplete="name"
+                   required minlength="2" maxlength="160" placeholder="Priya Sharma" />
+          </label>
+
+          <label class="field">
+            <span>Work email</span>
+            <input id="mgr-email" name="email" type="email" autocomplete="username"
+                   required placeholder="priya@company.com" spellcheck="false" />
+          </label>
+
+          <label class="field">
+            <span>Department <em class="faint">(required)</em></span>
+            <input id="mgr-department" name="department" type="text"
+                   required minlength="2" maxlength="120" placeholder="Engineering / HR / IT / Finance" />
+          </label>
+
+          <label class="field">
+            <span>Password</span>
+            <input id="mgr-password" name="password" type="password"
+                   autocomplete="new-password" required minlength="8" maxlength="128"
+                   placeholder="At least 8 characters" />
+          </label>
+
+          <label class="field">
+            <span>Manager Invite Code <em class="faint">(if configured)</em></span>
+            <input id="mgr-code" name="manager_code" type="text"
+                   maxlength="128" placeholder="Optional invite code" />
+          </label>
+
+          <div id="manager-signup-error" class="form-error" role="alert" hidden></div>
+
+          <button id="manager-signup-submit" class="btn primary block" type="submit">
+            <span class="btn-label">Register as Manager</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+          <p class="hint center">Department Managers receive HITL approval &amp; team review access.</p>
         </form>
       </div>
     </section>

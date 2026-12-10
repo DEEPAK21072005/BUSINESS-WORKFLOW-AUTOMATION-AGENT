@@ -64,6 +64,7 @@
 
   function prettyRole(role) {
     if (role === 'it_team') return 'IT Team';
+    if (role === 'manager') return 'Manager';
     if (role === 'admin') return 'Admin';
     return 'Employee';
   }
@@ -123,7 +124,12 @@
   }
 
   function isReviewer() {
-    return Boolean(state.user && (state.user.role === 'admin' || state.user.role === 'it_team'));
+    return Boolean(
+      state.user &&
+        (state.user.role === 'admin' ||
+          state.user.role === 'manager' ||
+          state.user.role === 'it_team')
+    );
   }
 
   function setBusy(button, busy) {
@@ -294,7 +300,7 @@
   function defaultHashForUser(user) {
     if (!user) return '#/login';
     if (user.role === 'admin') return '#/admin';
-    if (user.role === 'it_team') return '#/requests';
+    if (user.role === 'manager' || user.role === 'it_team') return '#/requests';
     return '#/assistant';
   }
 
@@ -391,11 +397,13 @@
      Auth handlers
      ------------------------------------------------------------------------ */
   function switchAuthTab(tab) {
-    const isSignup = tab === 'signup';
-    document.getElementById('login-form').hidden = isSignup;
-    document.getElementById('signup-form').hidden = !isSignup;
+    const activeTab = tab === 'signup' || tab === 'manager-signup' ? tab : 'login';
+    document.getElementById('login-form').hidden = activeTab !== 'login';
+    document.getElementById('signup-form').hidden = activeTab !== 'signup';
+    const mgrForm = document.getElementById('manager-signup-form');
+    if (mgrForm) mgrForm.hidden = activeTab !== 'manager-signup';
     document.querySelectorAll('[data-action="auth-tab"]').forEach(function (btn) {
-      const active = btn.dataset.tab === (isSignup ? 'signup' : 'login');
+      const active = btn.dataset.tab === activeTab;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', String(active));
     });
@@ -466,6 +474,45 @@
     }
   }
 
+  async function handleManagerSignup(event) {
+    event.preventDefault();
+    const form = event.target;
+    const errorBox = document.getElementById('manager-signup-error');
+    const submitBtn = document.getElementById('manager-signup-submit');
+    errorBox.hidden = true;
+
+    const department = form.department.value.trim();
+    if (!department) {
+      errorBox.textContent = 'Department is required for manager registration.';
+      errorBox.hidden = false;
+      return;
+    }
+
+    const body = {
+      name: form.name.value.trim(),
+      email: form.email.value.trim(),
+      password: form.password.value,
+      department: department,
+      manager_code: form.manager_code.value.trim() || null,
+    };
+
+    setBusy(submitBtn, true);
+    try {
+      const data = await api('/auth/register-manager', { method: 'POST', body: body });
+      saveSession(data.access_token, data.user);
+      toast('Registered as ' + department + ' Manager', 'success');
+      location.hash = defaultHashForUser(data.user);
+      state.route = parseRoute();
+      render();
+      refreshRequestBadge();
+    } catch (err) {
+      errorBox.textContent = err.message || 'Manager registration failed';
+      errorBox.hidden = false;
+    } finally {
+      setBusy(submitBtn, false);
+    }
+  }
+
   /* ---------------------------------------------------------------------------
      View: Admin Dashboard & Role Management (#/admin)
      ------------------------------------------------------------------------ */
@@ -519,7 +566,7 @@
             const isSelf = state.user && u.user_id === state.user.user_id;
             const roleSelect =
               '<select class="role-select" data-action="change-role" data-user-id="' + esc(u.user_id) + '"' + (isSelf ? ' disabled' : '') + '>' +
-                ['employee', 'it_team', 'admin'].map(function (r) {
+                ['employee', 'manager', 'it_team', 'admin'].map(function (r) {
                   return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + '>' + prettyRole(r) + '</option>';
                 }).join('') +
               '</select>';
@@ -1019,6 +1066,7 @@
     if (!form || !form.id) return;
     if (form.id === 'login-form') return handleLogin(event);
     if (form.id === 'signup-form') return handleSignup(event);
+    if (form.id === 'manager-signup-form') return handleManagerSignup(event);
     if (form.id === 'decision-form') return handleDecisionSubmit(event);
 
     if (form.id === 'doc-upload-form') {
