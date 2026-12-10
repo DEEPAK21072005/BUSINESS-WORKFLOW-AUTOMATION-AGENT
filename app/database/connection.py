@@ -18,7 +18,7 @@ except ModuleNotFoundError:
     def utcnow() -> datetime:
         return datetime.now(timezone.utc)
 
-SCHEMA_FILE = Path(__file__).with_name("schema.sql")
+SCHEMA_FILE = Path(__file__).with_name("schemas.sql")
 
 _SEED_USERS = (
     (

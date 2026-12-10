@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 12 * 60
     dev_header_auth: bool = False
+    manager_registration_code: str | None = None
 
     # LLM mode & providers (Gemini takes precedence when GEMINI_API_KEY is set)
     planner_mode: str = "auto"  # auto | rules | llm
