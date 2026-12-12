@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
     name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE COLLATE NOCASE,
     password_hash TEXT NOT NULL,
-    role_name TEXT NOT NULL DEFAULT 'employee' CHECK (role_name IN ('admin', 'employee', 'it_team')),
+    role_name TEXT NOT NULL DEFAULT 'employee' CHECK (role_name IN ('admin', 'manager', 'employee', 'it_team')),
     department TEXT,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL

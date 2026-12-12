@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import uuid
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
 from app.core.config import PROJECT_ROOT, get_settings
-from app.core.security import utcnow
 
-SCHEMA_FILE = Path(__file__).with_name("schema.sql")
+try:
+    from app.core.security import utcnow
+except ModuleNotFoundError:
+    def utcnow() -> datetime:
+        return datetime.now(timezone.utc)
+
+SCHEMA_FILE = Path(__file__).with_name("schemas.sql")
 
 _SEED_USERS = (
     (
@@ -116,3 +123,50 @@ class Database:
 
 def get_database() -> Database:
     return Database()
+
+
+class NeonDatabase:
+    """Neon PostgreSQL database access using psycopg with pooler-safe settings."""
+
+    def __init__(self, dsn: str | None = None) -> None:
+        settings = get_settings()
+        resolved = dsn or settings.neon_database_url or os.getenv("DATABASE_URL")
+        if not resolved:
+            raise ValueError("NEON_DATABASE_URL or DATABASE_URL must be configured.")
+        self.dsn = resolved
+
+    @contextmanager
+    def transaction(self) -> Iterator[Any]:
+        """Open a psycopg connection inside an explicit transaction."""
+        import psycopg
+        from psycopg.rows import dict_row
+
+        conn = psycopg.connect(
+            self.dsn,
+            prepare_threshold=None,
+            row_factory=dict_row,
+        )
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def health(self) -> dict[str, object]:
+        """Verify Neon PostgreSQL connectivity and return server version."""
+        with self.transaction() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT NOW() AS checked_at, version() AS version")
+                row = cur.fetchone()
+        return {
+            "backend": "postgresql",
+            "version": row["version"] if row else None,
+            "checked_at": str(row["checked_at"]) if row else None,
+        }
+
+
+def get_neon_database() -> NeonDatabase:
+    return NeonDatabase()
