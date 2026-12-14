@@ -19,18 +19,15 @@ so there is no Node build step.
 - [Architecture](#architecture)
 - [Project layout](#project-layout)
 - [Data model](#data-model)
-- [RBAC matrix](#rbac-matrix)
 - [Workflow lifecycle](#workflow-lifecycle)
 - [Planning contract and LLM safety](#planning-contract-and-llm-safety)
 - [Execution semantics](#execution-semantics)
 - [Documents, RAG and assistant email](#documents-rag-and-assistant-email)
-- [API reference](#api-reference)
 - [Web console](#web-console)
 - [Setup](#setup)
 - [Seeded users](#seeded-users)
 - [Demo](#demo)
 - [Tests](#tests)
-- [Example session](#example-session)
 - [Configuration](#configuration)
 - [Design decisions](#design-decisions)
 - [Troubleshooting](#troubleshooting)
@@ -238,56 +235,6 @@ The schema is idempotent (`CREATE TABLE IF NOT EXISTS`, `ON CONFLICT DO NOTHING`
 
 ---
 
-## RBAC matrix
-
-The optional demo/test roles map to `requester` = Priya, `manager` = Rahul,
-`admin` = Ravi and `reader` = Vikram; `auditor` is seeded but has no demo user.
-These seed accounts are used by `scripts/run_demo.py` and the automated tests,
-not by the client demo database.
-
-| Permission | requester | manager | admin | reader | auditor |
-| --- | :---: | :---: | :---: | :---: | :---: |
-| `workflow:create` | ✓ | ✓ | ✓ | ✓ |  |
-| `workflow:execute` | ✓ | ✓ | ✓ | ✓ |  |
-| `workflow:view_own` | ✓ | ✓ | ✓ |  |  |
-| `workflow:view_all` |  | ✓ | ✓ | ✓ | ✓ |
-| `workflow:cancel` | ✓ | ✓ | ✓ |  |  |
-| `approval:decide` |  | ✓ | ✓ |  |  |
-| `workflow:review` |  | ✓ | ✓ |  |  |
-| `user:manage` |  |  | ✓ |  |  |
-| `task:retry` |  | ✓ | ✓ |  |  |
-| `tool:hr_write` | ✓ | ✓ | ✓ |  |  |
-| `tool:it_basic` | ✓ | ✓ | ✓ |  |  |
-| `tool:it_admin` |  |  | ✓ |  |  |
-| `tool:email_send` | ✓ | ✓ | ✓ | ✓ |  |
-| `document:upload` | ✓ | ✓ | ✓ | ✓ |  |
-| `document:upload_shared` |  |  | ✓ |  |  |
-| `document:delete_any` |  |  | ✓ |  |  |
-| `assistant:email` | ✓ | ✓ | ✓ | ✓ |  |
-
-Additional rules enforced in code:
-
-- A user can view their own workflows; `workflow:view_all` unlocks everyone's.
-- Request review is separate from execution: managers and admins accept or reject
-  a request (`workflow:review`), and non-admins cannot review their own requests.
-- Only admins can change roles (`user:manage`); self-signup always creates a
-  requester and cannot set admin or manager.
-- An approval must be decided by the **exact required role**, or by an `admin`
-  (break-glass).
-- **Self-approval is forbidden when another eligible approver exists.** A
-  single-approver deployment (such as the client demo with only the admin
-  account) may approve its own request so the workflow cannot dead-end; the
-  decision is logged with `self_approved: true` for audit clarity.
-- `grant_admin_access` requires both `tool:it_admin` and an admin approval.
-- The reader role can create and run email-only workflows; attempting an HR
-  workflow fails plan validation with `422 plan_validation_error`.
-- **Shared documents can only be uploaded by admins** (`document:upload_shared`);
-  every other role may upload personal documents that only they can see.
-- Document retrieval is filtered twice: the database row must be visible (shared
-  or owned) and ChromaDB metadata must match the same rule.
-
----
-
 ## Workflow lifecycle
 
 ```text
@@ -455,56 +402,6 @@ User  ──upload personal─┤──▶ text extraction ──▶ chunking �
   as `simulated` so the whole flow is testable offline.
 - **Privacy.** ChromaDB metadata and the SQL row check are both applied, so a
   manager cannot retrieve another user's personal resume.
-
----
-
-## API reference
-
-All `/workflows`, `/tasks`, `/approvals`, `/documents`, `/assistant`, and `/admin`
-endpoints require a bearer token, except `/health`, `/auth/login`, `/auth/signup`,
-and `/` (service metadata).
-
-| Method | Path | Permission | Purpose |
-| --- | --- | --- | --- |
-| `POST` | `/auth/login` | public | Email + password → JWT and user profile. |
-| `POST` | `/auth/signup` | public | Self-service account; always created as `requester`. |
-| `GET` | `/auth/me` | authenticated | Current user, role and permissions. |
-| `GET` | `/health` | public | Liveness + database readiness. |
-| `GET` | `/admin/users` | `user:manage` | List all accounts (admin only). |
-| `PATCH` | `/admin/users/{id}/role` | `user:manage` | Promote or demote a user's role. |
-| `DELETE` | `/admin/users/{id}` | `user:manage` | Disable a non-admin account (admins are protected). |
-| `POST` | `/workflows` | `workflow:create` | Create and plan a workflow from a request. |
-| `GET` | `/workflows` | view own/all | List visible workflows (`status`, `review_status`, `limit`, `offset`). |
-| `GET` | `/workflows/{id}` | view own/all | Full detail: plan, steps, approvals, counts. |
-| `POST` | `/workflows/{id}/plan` | `workflow:execute` | Re-plan a non-executed workflow. |
-| `POST` | `/workflows/{id}/clarify` | `workflow:execute` | Answer missing-info questions and re-plan. |
-| `POST` | `/workflows/{id}/validate` | `workflow:execute` | Re-run tool/RBAC/dependency/reference validation. |
-| `POST` | `/workflows/{id}/execute` | `workflow:execute` | Execute until terminal or waiting. |
-| `POST` | `/workflows/{id}/resume` | `workflow:execute` | Resume after approval, retry or restart. |
-| `POST` | `/workflows/{id}/cancel` | `workflow:cancel` | Cancel and skip unfinished steps. |
-| `POST` | `/workflows/{id}/review` | `workflow:review` | Accept or reject a request with an optional note. |
-| `POST` | `/workflows/{id}/accept` | `workflow:review` | Convenience wrapper for `ACCEPTED`. |
-| `POST` | `/workflows/{id}/reject` | `workflow:review` | Convenience wrapper for `REJECTED`. |
-| `GET` | `/workflows/{id}/status` | view own/all | Progress, step buckets, active approvals. |
-| `GET` | `/workflows/{id}/tasks` | view own/all | All steps for the workflow. |
-| `GET` | `/workflows/{id}/logs` | view own/all | Chronological audit events. |
-| `GET` | `/tasks/{id}` | view own/all | One step. |
-| `POST` | `/tasks/{id}/retry` | `task:retry` | Manually retry a `FAILED` step. |
-| `GET` | `/approvals` | `approval:decide` | Approval inbox (`?status=PENDING|ALL|...`). |
-| `POST` | `/approvals/{id}/approve` | role match / admin | Approve and resume. |
-| `POST` | `/approvals/{id}/reject` | role match / admin | Reject and skip the rest. |
-| `GET` | `/documents` | authenticated | List shared documents plus your own (`?shared_only=true` for admins). |
-| `POST` | `/documents` | `document:upload` | Multipart upload (`file`, `title`, `scope`); `shared` needs `document:upload_shared`. |
-| `GET` | `/documents/{id}` | view own / shared | Document metadata and extracted fields. |
-| `DELETE` | `/documents/{id}` | owner or `document:delete_any` | Delete the file, row and ChromaDB chunks. |
-| `POST` | `/documents/{id}/extract` | view own / shared | Structured extraction (`document_type`, `fields`). |
-| `POST` | `/documents/ask` | authenticated | RAG answer over visible documents, with cited sources. |
-| `POST` | `/documents/{id}/ask` | view own / shared | RAG answer scoped to one document. |
-| `POST` | `/assistant/chat` | authenticated | Q&A plus an email draft when the message asks to email someone. |
-| `POST` | `/assistant/email` | `assistant:email` | Send (or simulate) an email from the caller's account. |
-| `GET` | `/assistant/emails` | authenticated | The caller's recent email outbox entries. |
-
-Interactive OpenAPI docs are served at `/docs` and `/redoc`.
 
 ---
 
@@ -729,45 +626,6 @@ Test files:
 | `tests/test_ui.py` | `/ui/` entrypoint, static assets, redirect, self-contained assets (no database needed). |
 | `tests/test_admin_review.py` | signup role enforcement, admin role management, request accept/reject. |
 | `tests/test_workflows_e2e.py` | happy path, approvals, rejection, retries, clarification, cancellation, visibility. |
-
----
-
-## Example session
-
-```bash
-# 1. Login
-curl -s -X POST http://127.0.0.1:8000/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"ravi@company.com","password":"root"}'
-
-# 2. Create + plan (use the returned access_token)
-curl -s -X POST http://127.0.0.1:8000/workflows \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"request":"Onboard Meera Rao (meera.rao@company.com) in Engineering and provision an IT account."}'
-
-# 3. Execute (returns WAITING_FOR_APPROVAL)
-curl -s -X POST http://127.0.0.1:8000/workflows/$WORKFLOW_ID/execute \
-  -H "Authorization: Bearer $TOKEN"
-
-# 4. Approval inbox (admin can break-glass; a manager role also works)
-curl -s http://127.0.0.1:8000/approvals \
-  -H "Authorization: Bearer $ADMIN_TOKEN"
-
-# 5. Approve (resumes and completes)
-curl -s -X POST http://127.0.0.1:8000/approvals/$APPROVAL_ID/approve \
-  -H "Authorization: Bearer $ADMIN_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"comment":"approved"}'
-
-# 6. Inspect
-curl -s http://127.0.0.1:8000/workflows/$WORKFLOW_ID/status -H "Authorization: Bearer $TOKEN"
-curl -s http://127.0.0.1:8000/workflows/$WORKFLOW_ID/logs   -H "Authorization: Bearer $TOKEN"
-```
-
-For local exploration only, `DEV_HEADER_AUTH=true` allows
-`X-User-Email: ravi@company.com` instead of a bearer token. Leave it `false`
-otherwise.
 
 ---
 
